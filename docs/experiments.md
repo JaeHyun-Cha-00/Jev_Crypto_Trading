@@ -83,7 +83,15 @@ v2 = [r for p in glob.glob("data-log/decisions/*.jsonl") for r in map(json.loads
       if r.get("prompt_version") == "agent-1"]
 ```
 
-## Next: V3 (built, not started)
+## V3 (running)
+
+**Started 2026-12-09** (set at 07:50 UTC): the first candle is 2026-12-09 09:00
+UTC, so the first decisions come just after 10:00 UTC. The run covers the
+candles from then until 2027-01-20 09:00 UTC (6 weeks); the verdict is computed
+once, after 2027-01-21 09:00 UTC, when every 24-hour return exists. V2's last
+decisions were for the candles before the switch.
+
+### Design
 
 Decided so far (2026-12-09):
 

@@ -84,10 +84,10 @@ forward_log:                 # reading the collect workflow's data-log branch (t
   # 2026-10-06T18:00Z, 2026-10-06T17:00Z, 2026-10-05T17:00Z.)
   start: "2026-10-14T23:00:00Z"
 
-experiment: v2               # which version the hourly collector runs: v2 or v3 (docs/experiments.md)
+experiment: v3               # which version the hourly collector runs: v2 or v3 (docs/experiments.md)
 
 v3:                          # version 3, fixed before its first call (src/jevtrade/v3/settings.py)
-  start: null                # the first candle V3 asks about (UTC); set when V3 starts
+  start: "2026-12-09T09:00:00Z"   # the first candle V3 asks about (UTC); set 2026-12-09, do not change
   weeks: 6                   # the verdict is computed once, 6 weeks from start
   initial_equity: 10000      # each venue account starts with this
   venues:

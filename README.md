@@ -10,22 +10,15 @@ much), wait, hold or sell, and a simulated account executes exactly that.
 
 ## Results so far
 
-Jev's account against two passive baselines run through the same simulated
-account, with the same hours, prices, fees and spreads. The table is rebuilt
-once a day by `.github/workflows/readme.yml` (`python -m jevtrade.forward.report`).
+Version 3 is running from 2026-12-09 for six weeks: Jev trades a Coinbase and a
+Binance account, each told its own costs, beside two passive holds at the same
+costs (see [docs/experiments.md](docs/experiments.md)). The table is rebuilt once
+a day by `.github/workflows/readme.yml` (`python -m jevtrade.forward.report`) and
+is monitoring only; the pre-registered verdict is computed once the run is over.
+Version 2's results are in docs/experiments.md.
 
 <!-- jev-stats:start -->
-| | Jev | BTC buy & hold | Equal-weight buy & hold (82 coins) |
-| :- | -: | -: | -: |
-| Balance | $3,383 | $5,771 | $5,359 |
-| Last 24 hours | −2.5% | +0.8% | −1.8% |
-| Last 7 days | −16.6% | −20.7% | −15.2% |
-| Since 2026-10-14 | −66.2% | −42.3% | −46.4% |
-| Worst drawdown | −68.9% | −51.3% | −52.3% |
-
-Jev holds 15 coins and $154 in cash; it has closed 810 trades (16% at a profit) and paid $3,392 in taker fees, with spreads on top.
-
-<sub>Simulated with fake money from $10,000 each, through the hour ending 2026-12-09 04:00 UTC; updated daily (last run 2026-12-09 04:17 UTC).</sub>
+V3 starts at 2026-12-09 09:00 UTC; no hour logged yet (checked 2026-12-09 07:50 UTC).
 <!-- jev-stats:end -->
 
 ## Design principle
