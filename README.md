@@ -8,6 +8,26 @@ much), wait, hold or sell, and a simulated account executes exactly that.
 > exchange API keys and calls no authenticated endpoints. Market data comes from
 > public endpoints only. `tests/test_safety.py` enforces this.
 
+## Results so far
+
+Jev's account against two passive baselines run through the same simulated
+account, with the same hours, prices, fees and spreads. The table is rebuilt
+once a day by `.github/workflows/readme.yml` (`python -m jevtrade.forward.report`).
+
+<!-- jev-stats:start -->
+| | Jev | BTC buy & hold | Equal-weight buy & hold (82 coins) |
+| :- | -: | -: | -: |
+| Balance | $3,383 | $5,771 | $5,359 |
+| Last 24 hours | −2.5% | +0.8% | −1.8% |
+| Last 7 days | −16.6% | −20.7% | −15.2% |
+| Since 2026-10-14 | −66.2% | −42.3% | −46.4% |
+| Worst drawdown | −68.9% | −51.3% | −52.3% |
+
+Jev holds 15 coins and $154 in cash; it has closed 810 trades (16% at a profit) and paid $3,392 in taker fees, with spreads on top.
+
+<sub>Simulated with fake money from $10,000 each, through the hour ending 2026-12-09 04:00 UTC; updated daily (last run 2026-12-09 04:17 UTC).</sub>
+<!-- jev-stats:end -->
+
 ## Design principle
 
 Jev trades with one **fixed prompt** (`docs/jev_prompt.md`, version-stamped
