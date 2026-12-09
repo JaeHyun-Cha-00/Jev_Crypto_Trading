@@ -59,9 +59,10 @@ the longer guides, and `notebooks/` the analyses of the log.
 
 Everything runs in GitHub Actions; nothing needs to run on your own computer.
 
-- **`collect.yml`** has Jev trade every tracked coin each hour (at :01) and
-  commits its choices to the `data-log` branch. A second run at :31 catches an
-  hour GitHub delayed or skipped; after a normal hour it calls nothing.
+- **`collect.yml`** has Jev trade every tracked coin each hour and commits
+  its choices to the `data-log` branch. GitHub drops most scheduled runs, so an
+  external cron (cron-job.org) starts it at :01 each hour; its own schedule at
+  :17 is the backup and calls nothing after a normal hour.
 - **`readme.yml`** rebuilds the [results table](#results-so-far) once a day.
 
 Until 2026-12-09 a web dashboard on Render showed the account live. It is

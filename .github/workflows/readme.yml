@@ -6,7 +6,7 @@ name: readme
 
 on:
   schedule:
-    - cron: "20 0 * * *"     # 00:20 UTC daily, after the 00:01 collect run
+    - cron: "20 0 * * *"     # 00:20 UTC daily, once the midnight candle is collected
   workflow_dispatch:
 
 permissions:

@@ -11,9 +11,13 @@ on:
     # schedule to whoever last changed this line; while that was a commit author
     # with no GitHub account, no scheduled run ever fired. If hourly runs stop,
     # look for "schedule" events in the Actions tab.
-    # :31 is the backstop for an hour GitHub delays or skips: it asks only about
-    # closed candles not logged yet, so after a normal :01 run it calls nothing.
-    - cron: "1,31 * * * *"
+    # GitHub runs only some scheduled events (about 30% of the hourly ones here
+    # from 2026-11-05 to 12-08), so the hourly run is started at :01 by an
+    # external cron (cron-job.org, POST .../actions/workflows/collect.yml/dispatches
+    # with a token allowed only to run this repo's workflows). This schedule is
+    # the backup for an hour that call fails: a run asks only about closed
+    # candles not logged yet, so after the :01 run it calls nothing.
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

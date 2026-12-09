@@ -1,7 +1,8 @@
 # Forward data collection (GitHub Actions)
 
-`.github/workflows/collect.yml` runs at 1 minute past every hour, again at 31
-minutes past as a backstop, and on demand via **Run workflow**. Each run:
+`.github/workflows/collect.yml` is started at 1 minute past every hour by an
+external cron (below), again by its own schedule at :17 as a backup, and on
+demand via **Run workflow**. Each run:
 
 - reads every coin's current Coinbase price in one call and logs it on the
   newest candle's line (`cb_price`, `cb_price_at`): that hour's trades fill at it;
@@ -36,11 +37,16 @@ Locally, against any directory:
 python -m jevtrade.collect --out data-log --max-backfill 24
 ```
 
-GitHub can delay or skip scheduled runs. The :31 run is the backstop: it
-asks only about closed candles not logged yet (looking back up to 24), so it
-fills an hour the :01 run missed, and after a normal hour it calls nothing.
-(Until 2026-12-09 the Render dashboard did this instead, by starting a run
-when none had started by :03; it is archived on the `v2-dashboard` branch.)
+GitHub delays scheduled runs and drops many of them: from 2026-11-05 to 12-08
+it ran about 30% of this workflow's hourly schedule. So since 2026-12-09 a
+[cron-job.org](https://cron-job.org) job starts it at :01 each hour with
+`POST https://api.github.com/repos/JaeHyun-Cha-00/jev_crypto_trading/actions/workflows/collect.yml/dispatches`,
+body `{"ref":"main"}`, and a fine-grained token allowed only to run this
+repo's workflows (Actions: read and write; it expires 2027-10-02). A run asks
+only about closed candles not logged yet (looking back up to 24), so the
+workflow's own :17 schedule calls nothing after a normal hour and fills in an
+hour the cron missed. (Until 2026-12-09 the Render dashboard started a run
+whenever none had started by :03; it is archived on the `v2-dashboard` branch.)
 
 ## Reading it back
 
