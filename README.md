@@ -8,6 +8,26 @@ much), wait, hold or sell, and a simulated account executes exactly that.
 > exchange API keys and calls no authenticated endpoints. Market data comes from
 > public endpoints only. `tests/test_safety.py` enforces this.
 
+## Results so far
+
+Jev's account against two passive baselines run through the same simulated
+account, with the same hours, prices, fees and spreads. The table is rebuilt
+once a day by `.github/workflows/readme.yml` (`python -m jevtrade.forward.report`).
+
+<!-- jev-stats:start -->
+| | Jev | BTC buy & hold | Equal-weight buy & hold (82 coins) |
+| :- | -: | -: | -: |
+| Balance | $3,383 | $5,771 | $5,359 |
+| Last 24 hours | −2.5% | +0.8% | −1.8% |
+| Last 7 days | −16.6% | −20.7% | −15.2% |
+| Since 2026-10-14 | −66.2% | −42.3% | −46.4% |
+| Worst drawdown | −68.9% | −51.3% | −52.3% |
+
+Jev holds 15 coins and $154 in cash; it has closed 810 trades (16% at a profit) and paid $3,392 in taker fees, with spreads on top.
+
+<sub>Simulated with fake money from $10,000 each, through the hour ending 2026-12-09 04:00 UTC; updated daily (last run 2026-12-09 04:17 UTC).</sub>
+<!-- jev-stats:end -->
+
 ## Design principle
 
 Jev trades with one **fixed prompt** (`docs/jev_prompt.md`, version-stamped
@@ -23,41 +43,30 @@ Python package `src/jevtrade/`, in the order data flows through it:
 
 | Module | Purpose |
 |---|---|
-| `data/` | Public OHLCV via ccxt (`fetcher.py`) and the dashboard's live Coinbase market data (`market.py`) |
+| `data/` | Public OHLCV via ccxt (`fetcher.py`) and Coinbase's current prices, which each hour's trades fill at (`market.py`) |
 | `features/` | Closed-candle features, no look-ahead |
 | `state/` | Anonymized JSON market state for the model |
 | `decision/` | The Jev client (via OpenRouter) and the fixed prompt (`agent.py`); `python -m jevtrade.decision` asks Jev once from the terminal |
-| `collect/` | The hourly run: Jev trades the account one closed candle at a time (GitHub Actions → `data-log` branch), and `kick.py`, which starts the run when GitHub skips it |
-| `forward/` | Reading the forward log back and scoring Jev's choices (`log.py`), and the paper account both the collector and the dashboard step through (`agent.py`) |
-| `api/` | Read-only FastAPI behind the dashboard, and the hosted-site extras (`hosting.py`) |
+| `collect/` | The hourly run: Jev trades the account one closed candle at a time (GitHub Actions → `data-log` branch) |
+| `forward/` | Reading the forward log back and scoring Jev's choices (`log.py`), the paper account the collector steps through (`agent.py`), and the README's results table (`report.py`) |
 | `net.py` | The plain HTTPS GET the readers above share |
 | `config.py` | Typed settings loaded from `config/default.yaml` |
 
-Elsewhere: `web/` is the React dashboard (`src/pages/`, `src/components/`,
-`src/lib/` for the API client and formatting), `tests/` mirrors the modules,
-`config/` holds the YAML, `docs/` the longer guides, and `Dockerfile`
-with `render.yaml` at the root deploy it.
+Elsewhere: `tests/` mirrors the modules, `config/` holds the YAML, `docs/`
+the longer guides, and `notebooks/` the analyses of the log.
 
 ## How it runs
 
-- **GitHub Actions** (`.github/workflows/collect.yml`) has Jev trade every
-  tracked coin each hour and commits its choices to the `data-log` branch.
-- **Render** (`render.yaml`) hosts the dashboard and restarts a skipped hourly
-  run: see [Live website](#live-website).
+Everything runs in GitHub Actions; nothing needs to run on your own computer.
 
-Nothing needs to run on your own computer.
+- **`collect.yml`** has Jev trade every tracked coin each hour (at :01) and
+  commits its choices to the `data-log` branch. A second run at :31 catches an
+  hour GitHub delayed or skipped; after a normal hour it calls nothing.
+- **`readme.yml`** rebuilds the [results table](#results-so-far) once a day.
 
-## Dashboard
-
-| Page | What it shows |
-|---|---|
-| **Portfolio** (home, `#/`) | The simulated account at live Coinbase prices, its equity in 5-minute steps, what it holds and what it sold |
-| **Activity** | Jev's buys hour by hour, what the account did, and every call |
-| **Accuracy** | Jev's choices scored against what the price did over the next 24 hours |
-| **Prompt** | The fixed prompt Jev trades with, and how the account executes it |
-| **Market** | Every tracked coin live from Coinbase, with a page per coin |
-
-Times are when Jev decided: just after each hourly candle closes.
+Until 2026-12-09 a web dashboard on Render showed the account live. It is
+archived on the [`v2-dashboard`](https://github.com/JaeHyun-Cha-00/Jev_Crypto_Trading/tree/v2-dashboard)
+branch.
 
 ## How the Jev portfolio trades
 
@@ -77,33 +86,20 @@ Simulated with fake money; nothing here places orders.
 - Until 2026-10-14 a rule-based policy traded on Jev's direction
   probabilities instead: see [Version 1](#version-1-rule-based-archived).
 
-## Live website
-
-`render.yaml` deploys the dashboard as one free Render web service. To set it up:
-
-1. Sign in at https://dashboard.render.com with GitHub and let Render see this repo.
-2. New → Blueprint → pick this repo.
-3. Fill in `DASHBOARD_PASSWORD` (the browser asks for it; any user name works)
-   and `GITHUB_TOKEN` (Contents: read, Actions: read and write), then Apply.
-
-Every merge to `main` that touches the app redeploys. The same service starts
-the hourly collect run when GitHub skips it (from :03 past the hour) and pings
-itself every 10 minutes, because free services otherwise sleep after 15 idle
-minutes.
-
 ## Setup
 
 Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e '.[dev]'   # or '.[api]' for just the runtime plus the API server
+pip install -e '.[dev]'
 cp .env.example .env   # only needed to call Jev yourself
 pytest
 ```
 
-To run the dashboard locally: `python -m jevtrade.api` in one terminal and
-`cd web && npm ci && npm run dev` in another, then open http://localhost:5173.
+To rebuild the results table from a checkout of the log:
+`git worktree add data-log origin/data-log`, then
+`python -m jevtrade.forward.report --log data-log --readme README.md`.
 
 ## Configuration
 
@@ -125,7 +121,7 @@ data:
 
 | File | What it covers |
 |---|---|
-| [docs/forward-log.md](docs/forward-log.md) | The hourly forward log of Jev's answers: the collect workflow, the backup kick, the `data-log` branch, the Accuracy page |
+| [docs/forward-log.md](docs/forward-log.md) | The hourly forward log of Jev's answers: the collect workflow, the `data-log` branch, how calls are scored |
 | [docs/jev_prompt.md](docs/jev_prompt.md) | The fixed prompt Jev trades with, and how the account executes it |
 
 ## Version 1: rule-based (archived)

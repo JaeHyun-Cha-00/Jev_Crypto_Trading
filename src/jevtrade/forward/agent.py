@@ -2,8 +2,8 @@
 
 One `Account` is stepped hour by hour over the forward log's decision rows.
 The collector uses it to show Jev the account and position before asking
-(`view`), and the dashboard replays the same rows through it (`replay`), so
-both see the same account. Nothing here calls the model or an exchange.
+(`view`), and `run` replays the logged rows through it, so anything reading the
+log back (the README table, the notebooks) sees the same account. Nothing here calls the model or an exchange.
 
 Each hour `ts`, in order:
 1. `mark`: every coin logged that hour is valued at its candle close, and a
@@ -28,7 +28,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from statistics import median
 
-from ..decision.agent import BUY_OPTIONS, PROMPT_VERSION, SIZE_OF, View
+from ..decision.agent import BUY_OPTIONS, SIZE_OF, View
 from .settings import JevPaperConfig
 
 
@@ -220,130 +220,4 @@ def run(rows: list[dict], paper: JevPaperConfig, tf_ms: int, until_ts: int | Non
             break
         acct.step(ts, hour)
     return acct
-
-
-def _hour(ts: int, rows: list[dict], acts: list[dict], acct: Account, market: float | None,
-          horizon_ms: int) -> dict:
-    """One hour for the dashboard: the coins Jev chose to buy (bought or not, with their return over
-    the horizon once it has closed), what it sold, and the average coin's return over the same hours."""
-    by_sym = {a["symbol"]: a for a in acts}
-    outs = {r["symbol"]: r.get("outcome") for r in rows}
-    picks = []
-    for a in acts:
-        if a["question"] != "entry" or a["choice"] not in BUY_OPTIONS:
-            continue
-        o = outs.get(a["symbol"])
-        ret = o["ret_pct"] / 100 if o else None
-        picks.append({"symbol": a["symbol"], "choice": a["choice"], "p": round(a["p"].get(a["choice"], 0), 4),
-                      "action": a["action"], "ret": None if ret is None else round(ret, 6),
-                      "net": None if ret is None else round(ret - 2 * acct.side_cost(a["symbol"]), 6)})
-    picks.sort(key=lambda p: (-p["p"], p["symbol"]))
-    return {
-        "bar_ts": ts,
-        "asked": len(rows),
-        "answered": sum(1 for r in rows if r.get("status") == "answered"),
-        "picks": picks,
-        "bought": [a["symbol"] for a in acts if a["action"] == "buy"],
-        "sold": [{"symbol": a["symbol"], "why": a["reason"]} for a in acts if a["action"] == "sell"],
-        "market": market,
-        "resolves_at": ts + horizon_ms + acct.tf_ms,
-    }
-
-
-def replay(rows: list[dict], app_cfg, tf_ms: int) -> dict:
-    """Jev's account after every logged hour in `rows` (the forward log's joined rows, any order)."""
-    paper = app_cfg.jev_paper
-    horizon_ms = app_cfg.decision.horizon_bars * tf_ms
-    acct = Account.new(paper, tf_ms)
-    base = {"initial_equity": paper.initial_equity, "fee_bps": paper.fee_bps, "slippage_bps": paper.slippage_bps,
-            "spread_bps": {"min": paper.spread_bps, "max": paper.spread_bps + paper.thin_extra_bps},
-            "sizes": dict(paper.sizes), "side_cost": paper.typical_side_cost(),
-            "prompt_version": PROMPT_VERSION}
-    hours_rows = by_hour(rows)
-    # The average logged coin's return over the horizon from each hour, once it has closed.
-    rets: dict[int, list[float]] = defaultdict(list)
-    for r in rows:
-        if r.get("outcome"):
-            rets[r["candle_ts"]].append(r["outcome"]["ret_pct"] / 100)
-    market = {t: sum(v) / len(v) for t, v in rets.items()}
-
-    hours, peak = [], paper.initial_equity
-    counts: dict[str, int] = defaultdict(int)
-    for ts, hour in hours_rows.items():
-        acts = acct.step(ts, hour)
-        for a in acts:
-            counts[a["action"]] += 1
-        peak = max(peak, acct.equity())
-        hours.append(_hour(ts, hour, acts, acct, market.get(ts), horizon_ms))
-    if hours_rows:   # an hour the collector skipped still gets a row, so a gap shows
-        logged = set(hours_rows)
-        first, last = min(logged), max(logged)
-        hours += [{"bar_ts": t, "asked": 0, "answered": 0, "picks": [], "bought": [], "sold": [], "market": None,
-                   "resolves_at": t + horizon_ms + tf_ms} for t in range(first, last, tf_ms) if t not in logged]
-
-    eq = acct.equity()
-    per_symbol: dict[str, dict] = {}
-    for sym in sorted({r["symbol"] for r in rows}):
-        ts_ = [t for t in acct.trades if t["symbol"] == sym]
-        per_symbol[sym] = {"trades": len(ts_), "pnl": sum(t["pnl"] for t in ts_),
-                           "buys": sum(1 for a in acct.actions if a["symbol"] == sym and a["action"] == "buy")}
-    last_ts = acct.last_ts
-    positions = []
-    for s, h in sorted(acct.holdings.items()):
-        mark = acct.marks.get(s, h.entry_price)
-        positions.append({"symbol": s, "qty": h.qty, "entry_price": h.entry_price, "entry_ts": h.entry_ts,
-                          "mark": mark, "notional": h.qty * mark, "unrealized_pnl": h.qty * (mark - h.entry_price),
-                          "hours_held": (last_ts - h.entry_ts) // tf_ms if last_ts is not None else 0,
-                          "entry_reason": h.entry_reason})
-    return {
-        **base,
-        "equity": eq, "cash": acct.cash, "total_return": eq / paper.initial_equity - 1, "drawdown": eq / peak - 1,
-        "last_bar_ts": last_ts,
-        "trades": sorted(acct.trades, key=lambda t: -t["exit_ts"]),
-        "positions": positions,
-        "curve": acct.curve,
-        "actions": acct.actions[::-1],   # newest first
-        "buys": [a for a in reversed(acct.actions) if a["action"] == "buy"],   # every buy, newest first
-        "hours": sorted(hours, key=lambda h: -h["bar_ts"]),   # every hour, newest first
-        "calls": len(acct.actions),
-        "counts": dict(counts),
-        "per_symbol": per_symbol,
-    }
-
-
-def detail_curve(curve: list[dict], candles: dict[str, list[dict]], start_ms: int, end_ms: int,
-                 step_ms: int, tf_ms: int) -> list[dict]:
-    """The account every `step_ms` in [start_ms, end_ms], at finer prices than the hourly replay.
-
-    `curve` is the replay's hourly curve: each point holds the cash and coins
-    (`holdings`) at the close of its candle, `tf_ms` after `bar_ts`. Between two
-    closes the account keeps the earlier one's cash and coins, valued at each
-    coin's `candles` close (Coinbase candles at `step_ms`, `ts` = candle open,
-    so a candle's close is at `ts + step_ms`). A coin with no candle yet keeps
-    its last known price, or its entry into the account at the hourly equity.
-    Fills inside an hour therefore show at that hour's close.
-    """
-    if not curve:
-        return []
-    closes = [p["bar_ts"] + tf_ms for p in curve]
-    prices = {s: {c["ts"] + step_ms: c["close"] for c in cs} for s, cs in candles.items()}
-    last_px: dict[str, float] = {}
-    out = []
-    t = start_ms - start_ms % step_ms + step_ms
-    i = -1
-    while t <= end_ms:
-        while i + 1 < len(closes) and closes[i + 1] <= t:
-            i += 1
-        for s, by_t in prices.items():
-            if t in by_t:
-                last_px[s] = by_t[t]
-        if i >= 0:
-            p = curve[i]
-            held = p.get("holdings") or {}
-            if all(s in last_px for s in held):
-                out.append({"ts": t, "equity": p["cash"] + sum(q * last_px[s] for s, q in held.items())})
-            elif t == closes[i]:
-                out.append({"ts": t, "equity": p["equity"]})
-        t += step_ms
-    return out
 

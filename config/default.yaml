@@ -3,7 +3,7 @@
 
 data:
   exchange: coinbaseexchange # api.exchange.coinbase.com, the only exchange supported
-  # The coins Jev trades every hour and the dashboard lists, all with a
+  # The coins Jev trades every hour, all with a
   # Coinbase USD market (no stablecoins or PAXG). Fixed so Jev is measured on
   # the same coins every day: edit this list to add or drop one. A coin
   # Coinbase stops serving is skipped for that run. Oldest listings first, so a
@@ -73,12 +73,7 @@ jev_paper:                   # Jev's paper account (src/jevtrade/forward/agent.p
   ref_volume_usd: 5000000    # hourly Coinbase dollar volume (median of the last 24 logged hours)
   volume_bars: 24
 
-api:                         # python -m jevtrade.api   (GET only)
-  host: 127.0.0.1            # 0.0.0.0 inside docker; keep it off the public internet
-  port: 8000
-  cors_origins: ["http://localhost:5173"]   # the dashboard's dev server
-
-forward_log:                 # the dashboard's "Jev forward log": the collect workflow's data-log branch
+forward_log:                 # reading the collect workflow's data-log branch (the README table, the notebooks)
   source: github             # github | local | off
   repo: JaeHyun-Cha-00/jev_crypto_trading
   branch: data-log
@@ -86,22 +81,11 @@ forward_log:                 # the dashboard's "Jev forward log": the collect wo
   refresh_seconds: 300       # re-read at most this often; on failure the last good data is kept
   max_days: 400              # newest day files to load; the account replays from `start`, so reach back that far
   token_env: GITHUB_TOKEN    # optional token for a private repo or higher GitHub rate limits
-  # Serve the dashboard from dashboard/digest.json.gz, which the collect workflow
-  # builds after each run, instead of loading the whole log (too big for a free
-  # Render instance). false: load and replay the log in the API process.
-  digest: true
   # Fresh start (candle open, UTC): the account opens with initial_equity in
   # cash at this candle. The collect workflow never asks Jev about an earlier
-  # candle, and the dashboard ignores earlier lines. Earlier lines stay on data-log.
+  # candle, and readers of the log ignore earlier lines. Earlier lines stay on data-log.
   # 2026-10-14T23:00Z (16:00 PDT) is the first candle of version 2, the agent
   # prompt (agent-1): its first decision is just after 00:00Z.
   # (Earlier starts, with the old direction questions and rule-based policy:
   # 2026-10-06T18:00Z, 2026-10-06T17:00Z, 2026-10-05T17:00Z.)
   start: "2026-10-14T23:00:00Z"
-
-market:                      # the dashboard's live coin list and coin pages: public Coinbase data, no keys
-  enabled: true
-  base_url: https://api.exchange.coinbase.com
-  stats_seconds: 5           # 24-hour price, change and volume for every coin, one call
-  spark_seconds: 300         # 24-hour sparklines, one call per coin in the background
-  book_seconds: 2            # order book and recent trades cache

@@ -14,9 +14,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .api.settings import ApiConfig
 from .data.timeframes import PAGE_CAP
-from .data.market import MarketConfig
 from .forward.settings import ForwardLogConfig, JevPaperConfig
 from .decision.base import DecisionConfig
 from .features.settings import FeatureConfig
@@ -28,7 +26,7 @@ DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "default.
 def default_config_path() -> Path:
     """$JEVTRADE_CONFIG, else the repo's config/default.yaml: next to the source in a
     checkout or editable install, else under the working directory (a regular
-    `pip install .` puts this file in site-packages, as in the Docker images)."""
+    `pip install .` puts this file in site-packages)."""
     env = os.environ.get("JEVTRADE_CONFIG")
     if env:
         return Path(env)
@@ -40,8 +38,8 @@ class DataConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")   # a misspelled key fails loudly
 
     # ccxt exchange id: Coinbase Exchange (api.exchange.coinbase.com), whose public
-    # candles page back through full hourly history. The dashboard's market data
-    # comes from Coinbase too, so no other exchange is supported.
+    # candles page back through full hourly history. The trades fill at Coinbase's
+    # own prices, so no other exchange is supported.
     exchange: Literal["coinbaseexchange"] = "coinbaseexchange"
     symbols: list[str] = Field(default_factory=lambda: ["BTC/USD", "ETH/USD"])
     timeframe: str = "1h"
@@ -64,10 +62,8 @@ class AppConfig(BaseModel):
     features: FeatureConfig = Field(default_factory=FeatureConfig)
     state: StateConfig = Field(default_factory=StateConfig)
     decision: DecisionConfig = Field(default_factory=DecisionConfig)
-    api: ApiConfig = Field(default_factory=ApiConfig)
     forward_log: ForwardLogConfig = Field(default_factory=ForwardLogConfig)
     jev_paper: JevPaperConfig = Field(default_factory=JevPaperConfig)
-    market: MarketConfig = Field(default_factory=MarketConfig)
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:

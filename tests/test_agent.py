@@ -7,7 +7,7 @@ import pytest
 
 from jevtrade.config import load_config
 from jevtrade.decision import agent
-from jevtrade.forward.agent import Account, replay, run
+from jevtrade.forward.agent import Account, run
 from jevtrade.forward.settings import JevPaperConfig
 from jevtrade.state.builder import MarketState
 
@@ -111,18 +111,3 @@ def test_view_tracks_the_position_since_the_buy():
                           "worst_since_buy_pct": -5.0, "share_of_equity_pct": pytest.approx(10.5, abs=0.1)}
     assert v.account == {"cash_pct_of_equity": pytest.approx(89.5, abs=0.1), "assets_held": 1}
     assert acct.view("B", T + H).position is None
-
-
-def test_replay_for_the_dashboard():
-    cfg = load_config()
-    out_ok = {"ret_pct": 5.0}
-    rows = [dict(row("A", T, "entry", "buy_large", 0.8), outcome=out_ok), dict(row("B", T, "entry", "wait"), outcome=out_ok),
-            row("A", T + 2 * H, "manage", "sell", close=90.0)]
-    out = replay(rows, cfg, H)
-    assert out["sizes"] == {"small": 0.05, "normal": 0.10, "large": 0.20} and out["prompt_version"] == "agent-1"
-    assert out["counts"] == {"buy": 1, "wait": 1, "sell": 1}
-    assert [t["symbol"] for t in out["trades"]] == ["A"] and out["trades"][0]["pnl"] < 0
-    assert [h["bar_ts"] for h in out["hours"]] == [T + 2 * H, T + H, T]   # the skipped hour shows
-    first = out["hours"][-1]
-    assert first["bought"] == ["A"] and first["picks"][0]["choice"] == "buy_large" and first["picks"][0]["ret"] == 0.05
-    assert out["hours"][0]["sold"][0]["symbol"] == "A"

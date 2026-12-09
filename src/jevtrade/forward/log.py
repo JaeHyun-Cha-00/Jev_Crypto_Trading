@@ -36,9 +36,9 @@ BUYS = CHOICES["entry"][:3]
 # p(buy) bins for the calibration table: [lo, hi).
 CAL_EDGES = (0.0, 0.1, 0.2, 0.4, 0.6, 1.0)
 _DAYFILE = re.compile(r"^\d{4}-\d{2}-\d{2}\.jsonl$")
-# Large, duplicated or debugging-only fields that neither the dashboard nor the
-# replay reads. Dropping them as each line is parsed keeps the whole log (100k+
-# lines) inside a free Render instance's 512 MB.
+# Large, duplicated or debugging-only fields that no reader of the log uses.
+# Dropping them as each line is parsed keeps the whole log (100k+ lines) to a
+# few hundred MB in memory.
 _DROP = ("state", "raw_response", "schema", "cb_price_at", "requested_model", "questions_hash",
          "probs", "input_tokens", "attempts", "generation_id", "input_hash")
 _ANSWER_DROP = ("noul", "gate_confidence")
@@ -307,7 +307,7 @@ class ForwardLog:
         return os.environ.get(self.cfg.token_env) or None if self.cfg.token_env else None
 
     def _headers(self, accept: str) -> dict:
-        h = {"User-Agent": "jevtrade-api", "Accept": accept}
+        h = {"User-Agent": "jevtrade", "Accept": accept}
         token = self._token()
         if token:
             h["Authorization"] = f"Bearer {token}"

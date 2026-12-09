@@ -368,7 +368,7 @@ def test_a_buy_is_held_and_managed_next_hour(tmp_path):
     assert eth[1]["shown"]["account"]["cash_pct_of_equity"] < 91 and eth[1]["question"] == "entry"
 
 
-def test_the_collectors_account_is_the_dashboards(tmp_path):
+def test_the_collectors_account_is_the_logs_replay(tmp_path):
     """Every position Jev was shown is what replaying the log gives at that hour."""
     from jevtrade.forward.agent import Account, by_hour
 
