@@ -43,13 +43,13 @@ Python package `src/jevtrade/`, in the order data flows through it:
 
 | Module | Purpose |
 |---|---|
-| `data/` | Public OHLCV via ccxt (`fetcher.py`) and Coinbase's current prices, which each hour's trades fill at (`market.py`) |
+| `data/` | Public OHLCV via ccxt (`fetcher.py`) and Coinbase's current prices, which each hour's trades fill at (`prices.py`) |
 | `features/` | Closed-candle features, no look-ahead |
 | `state/` | Anonymized JSON market state for the model |
 | `decision/` | The Jev client (via OpenRouter) and the fixed prompt (`agent.py`); `python -m jevtrade.decision` asks Jev once from the terminal |
 | `collect/` | The hourly run: Jev trades the account one closed candle at a time (GitHub Actions → `data-log` branch) |
-| `forward/` | Reading the forward log back and scoring Jev's choices (`log.py`), the paper account the collector steps through (`agent.py`), and the README's results table (`report.py`) |
-| `net.py` | The plain HTTPS GET the readers above share |
+| `forward/` | The paper account the collector steps through (`agent.py`), reading the log back and scoring Jev's choices (`log.py`), and the README's results table (`report.py`) |
+| `net.py` | The plain HTTPS GET behind `prices.py` |
 | `config.py` | Typed settings loaded from `config/default.yaml` |
 
 Elsewhere: `tests/` mirrors the modules, `config/` holds the YAML, `docs/`
@@ -97,9 +97,11 @@ cp .env.example .env   # only needed to call Jev yourself
 pytest
 ```
 
-To rebuild the results table from a checkout of the log:
-`git worktree add data-log origin/data-log`, then
-`python -m jevtrade.forward.report --log data-log --readme README.md`.
+To read the log yourself, check it out next to the code with
+`git worktree add data-log origin/data-log` (git ignores it); then
+`python -m jevtrade.forward.report` rebuilds the results table, and
+`jevtrade.forward.log.load_rows("data-log")` returns every decision joined with
+its outcome.
 
 ## Configuration
 
@@ -121,6 +123,7 @@ data:
 
 | File | What it covers |
 |---|---|
+| [docs/experiments.md](docs/experiments.md) | Every version that traded (V1 rules on Jev's forecasts, V2 Jev decides): prompt, period, data, results and lessons |
 | [docs/forward-log.md](docs/forward-log.md) | The hourly forward log of Jev's answers: the collect workflow, the `data-log` branch, how calls are scored |
 | [docs/jev_prompt.md](docs/jev_prompt.md) | The fixed prompt Jev trades with, and how the account executes it |
 

@@ -17,7 +17,7 @@ import os
 
 from ..config import load_config
 from ..data.fetcher import public_exchange
-from ..data.market import coinbase_prices
+from ..data.prices import coinbase_prices
 from ..decision.jev import JevModel
 from .collector import Collector
 

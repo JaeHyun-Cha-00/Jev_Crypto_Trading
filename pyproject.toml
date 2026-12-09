@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "jevtrade"
 version = "0.1.0"
-description = "Paper-trading research system using Jev probabilities and a deterministic policy layer"
+description = "A forward test of Jev (TypeSafe AI) trading a simulated crypto account hour by hour"
 requires-python = ">=3.11"
 dependencies = [
     "ccxt>=4.2",

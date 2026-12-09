@@ -42,27 +42,19 @@ fills an hour the :01 run missed, and after a normal hour it calls nothing.
 (Until 2026-12-09 the Render dashboard did this instead, by starting a run
 when none had started by :03; it is archived on the `v2-dashboard` branch.)
 
-## Scoring
+## Reading it back
 
-`jevtrade.forward.log` reads the `data-log` branch back and scores each call
-once the `horizon_bars` it asked about have passed (24 hours, so a call made
-at 10:00 is scored at 10:00 the next day). A buy is right when the price then
-rose by more than a round trip of costs, a wait when it didn't; a hold is
-right when the price then rose, a sell when it didn't. The README's results
-table (`jevtrade.forward.report`) and the notebooks read the log the same way.
+`jevtrade.forward.log.load_rows(log_dir, start_ms)` reads a checkout of the
+`data-log` branch (`git worktree add data-log origin/data-log`; git ignores
+it), keeps the latest line per coin and hour, joins each decision with its
+outcome, and scores the call once the `horizon_bars` it asked about have
+passed (24 hours, so a call made at 10:00 is scored at 10:00 the next day). A
+buy is right when the price then rose by more than a round trip of costs, a
+wait when it didn't; a hold is right when the price then rose, a sell when it
+didn't. The README's results table (`jevtrade.forward.report`) and the
+notebooks read the log this way, from `forward_log.start` on.
 
-Configure it under `forward_log` in `config/default.yaml`:
-
-| Key | Default | Meaning |
+| `forward_log` key | Default | Meaning |
 |---|---|---|
-| `source` | `github` | `github` (HTTPS), `local` (a directory) or `off` |
-| `repo`, `branch` | this repo, `data-log` | where `source: github` reads |
-| `local_dir` | `data-log` | for `source: local`, e.g. `git worktree add data-log origin/data-log` |
-| `refresh_seconds` | `300` | re-read at most this often; a failed refresh keeps the last good data |
-| `max_days` | `400` | newest day files to load; the account is replayed from `start`, so it must reach back that far |
-| `token_env` | `GITHUB_TOKEN` | env var with an optional GitHub token |
-
-The GitHub source lists files with the contents API and downloads only new
-or changed day files. The repo is public, so no token is needed; a
-`GITHUB_TOKEN` with read-only Contents access lifts GitHub's rate limit. It
-only reads: no writes, model calls or exchange calls.
+| `local_dir` | `data-log` | where the checkout of the branch is |
+| `start` | the current version's first candle | lines before it are left out; see `docs/experiments.md` |

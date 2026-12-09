@@ -1,6 +1,6 @@
 """The results table in README.md, rebuilt once a day from the forward log.
 
-`python -m jevtrade.forward.report --log <data-log dir> --readme README.md`
+`python -m jevtrade.forward.report [--log <data-log dir>] [--readme README.md]`
 replays Jev's paper account and two passive baselines through the same
 simulated account (same hours, prices, fees and spreads) and rewrites the part
 of the README between the two markers below. The `readme` workflow runs it
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ..data.timeframes import timeframe_ms
 from .agent import Account, by_hour, run
-from .log import ForwardLog
+from .log import load_rows
 
 START, END = "<!-- jev-stats:start -->", "<!-- jev-stats:end -->"
 _BLOCK = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
@@ -118,16 +118,13 @@ def main(argv: list[str] | None = None) -> None:
     from ..config import load_config
 
     p = argparse.ArgumentParser(description="Rewrite the README's results table from a data-log checkout.")
-    p.add_argument("--log", required=True, help="the data-log directory (decisions/, outcomes/)")
+    p.add_argument("--log", help="a data-log checkout (default: forward_log.local_dir)")
     p.add_argument("--readme", default="README.md")
     p.add_argument("--config", help="config YAML (default: config/default.yaml)")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
-    fwd = ForwardLog(cfg.forward_log.model_copy(update={"source": "local", "local_dir": args.log}),
+    rows = load_rows(args.log or cfg.forward_log.local_dir, cfg.forward_log.start_ms(),
                      round_trip=2 * cfg.jev_paper.typical_side_cost())
-    rows = fwd.snapshot().rows
-    if fwd.summary()["error"]:
-        raise SystemExit(f"forward log unreadable: {fwd.summary()['error']}")
     changed = update(Path(args.readme), table(rows, cfg))
     print(f"{args.readme}: {'updated' if changed else 'unchanged'} ({len(rows):,} decisions)")
 

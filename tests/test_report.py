@@ -4,9 +4,8 @@ import pytest
 
 from jevtrade.config import AppConfig
 from jevtrade.forward import report
-from jevtrade.forward.log import ForwardLog
-from jevtrade.forward.settings import ForwardLogConfig
-from test_forward import FakeGitHub
+from jevtrade.forward.log import load_rows
+from test_forward import FIXTURE
 
 
 def cfg() -> AppConfig:
@@ -14,7 +13,7 @@ def cfg() -> AppConfig:
 
 
 def fixture_rows():
-    return ForwardLog(ForwardLogConfig(source="github", repo="me/repo"), http_get=FakeGitHub()).snapshot().rows
+    return load_rows(FIXTURE)
 
 
 def test_table_compares_jev_with_the_baselines():

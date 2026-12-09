@@ -4,7 +4,6 @@ Jev is scripted (`Transport`); nothing touches the network.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -327,7 +326,7 @@ def test_coinbase_outage_never_stops_a_run(tmp_path):
 
 
 def test_coinbase_prices_reads_every_symbol_in_one_call():
-    from jevtrade.data.market import coinbase_prices
+    from jevtrade.data.prices import coinbase_prices
     calls = []
 
     def get(url, headers, timeout_s):

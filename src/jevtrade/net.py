@@ -1,4 +1,4 @@
-"""Plain HTTPS GETs shared by the forward-log reader, the live coin list and the market view.
+"""A plain HTTPS GET, for Coinbase's current prices (jevtrade.data.prices).
 
 Standard library only (urllib), so it honours HTTPS_PROXY and the CA bundle the
 rest of the app trusts, and needs no extra dependency.

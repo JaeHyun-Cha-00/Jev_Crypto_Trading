@@ -4,28 +4,17 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ForwardLogConfig(BaseModel):
-    """Where the API reads the hourly collector's JSONL (the `data-log` branch)."""
+    """The hourly collector's log (the `data-log` branch) and the current version's start."""
 
     model_config = ConfigDict(extra="forbid")   # a misspelled key fails loudly
-    source: Literal["github", "local", "off"] = "github"
-    repo: str = "JaeHyun-Cha-00/jev_crypto_trading"   # owner/name on github.com
-    branch: str = "data-log"
-    local_dir: str = "data-log"     # for source: local, e.g. a `git worktree` of the branch
-    refresh_seconds: int = Field(300, ge=10)
-    # Newest day files to load. The account is replayed from forward_log.start,
-    # so this must reach back that far.
-    max_days: int = Field(400, ge=1)
-    token_env: str = "GITHUB_TOKEN"  # optional; private repos and higher rate limits
-    timeout_s: float = Field(20, gt=0)
+    local_dir: str = "data-log"     # a checkout of the branch: git worktree add data-log origin/data-log
     # Fresh-start cutoff (UTC candle open). The collector never asks Jev about an
-    # earlier candle, and the API ignores earlier lines (stats and portfolio).
-    # None: no cutoff.
+    # earlier candle, and readers of the log ignore earlier lines. None: no cutoff.
     start: datetime | None = None
 
     def start_ms(self) -> int | None:

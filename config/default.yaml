@@ -74,13 +74,7 @@ jev_paper:                   # Jev's paper account (src/jevtrade/forward/agent.p
   volume_bars: 24
 
 forward_log:                 # reading the collect workflow's data-log branch (the README table, the notebooks)
-  source: github             # github | local | off
-  repo: JaeHyun-Cha-00/jev_crypto_trading
-  branch: data-log
-  local_dir: data-log        # for source: local (e.g. `git worktree add data-log origin/data-log`)
-  refresh_seconds: 300       # re-read at most this often; on failure the last good data is kept
-  max_days: 400              # newest day files to load; the account replays from `start`, so reach back that far
-  token_env: GITHUB_TOKEN    # optional token for a private repo or higher GitHub rate limits
+  local_dir: data-log        # a checkout of it: git worktree add data-log origin/data-log
   # Fresh start (candle open, UTC): the account opens with initial_equity in
   # cash at this candle. The collect workflow never asks Jev about an earlier
   # candle, and readers of the log ignore earlier lines. Earlier lines stay on data-log.
