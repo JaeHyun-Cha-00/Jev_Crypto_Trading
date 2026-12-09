@@ -83,7 +83,7 @@ v2 = [r for p in glob.glob("data-log/decisions/*.jsonl") for r in map(json.loads
       if r.get("prompt_version") == "agent-1"]
 ```
 
-## Next: V3 (being designed)
+## Next: V3 (built, not started)
 
 Decided so far (2026-12-09):
 
@@ -163,9 +163,29 @@ Decided so far (2026-12-09):
   No early stop or extension on the strength of the results: if V3 keeps
   running, later data is reported separately and does not change the verdict.
 
-Before starting: the hourly runs need to start on time (see
-docs/forward-log.md: GitHub drops many scheduled runs), and the start date is
-written here with the analysis code, before the first V3 call.
+**Implementation** (package `src/jevtrade/v3/`, fixed before the first call):
+`settings.py` (coins, venues, costs, size levels, start, length; values in
+`config/default.yaml` under `v3`), `prompt.py` (the questions, shown as sent in
+[docs/jev_prompt_v3.md](jev_prompt_v3.md)), `quotes.py` (each venue's best bid
+and ask once per run), `account.py` (the venue account), `collector.py` (the
+hourly run, writing `v3/decisions`, `v3/state` and `v3/closes` on data-log) and
+`evaluate.py` (the analysis above, with its constants: 10,000 day-block
+resamples, seed 20261209, 100 random traders). `report.py` keeps the README
+table during the run, without the primary metric. Rehearsed on 2026-12-09 on
+live Coinbase candles and both venues' quotes with a scripted Jev: median
+round trip 1.90% on Coinbase and 0.28% on Binance.
+
+A coin is asked only in hours it has a full market state. A few thin coins
+(LDO, SNX, BIO, PNUT on 2026-12-09) sometimes lack one because Coinbase has no
+candle for an hour without trades; V2 skipped them the same way. Both venue
+accounts skip them alike, so the comparison is unaffected.
+
+**To start V3** (in this order, before the first call): set `v3.start` in
+`config/default.yaml` to the next hour's candle and `experiment: v3`, write the
+start here, merge to main. From the next run on the collector asks V3 and no
+longer V2, and the README table shows V3. The verdict:
+`python -m jevtrade.v3.evaluate` once the run is over (24 hours after its last
+candle); before then only with `--interim`, labelled as not the verdict.
 
 ## Starting a new version
 

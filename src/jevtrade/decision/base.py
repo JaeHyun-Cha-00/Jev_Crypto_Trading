@@ -20,9 +20,11 @@ class QuestionSpec(BaseModel):
 
     id: str            # used by code only
     instructions: str  # the full meaning of the question
-    options: dict[str, str]  # option id -> criterion text
-    # choice: one of `options`. noul: yes/no, options must be exactly true/false.
-    type: Literal["choice", "noul"] = "choice"
+    # choice: option id -> criterion text, Jev picks one. noul: exactly true/false.
+    # score: ordered levels, low to high (sent as a list, in this order); Jev
+    # answers a position on them that can fall between two levels.
+    options: dict[str, str]
+    type: Literal["choice", "noul", "score"] = "choice"
 
     @model_validator(mode="after")
     def _at_least_two(self) -> "QuestionSpec":
@@ -30,6 +32,8 @@ class QuestionSpec(BaseModel):
             raise ValueError(f"question {self.id} needs at least two options")
         if self.type == "noul" and set(self.options) != {"true", "false"}:
             raise ValueError(f"noul question {self.id} needs exactly 'true' and 'false' options")
+        if self.type == "score" and len(self.options) > 10:
+            raise ValueError(f"score question {self.id} has {len(self.options)} levels; TypeSafe takes at most 10")
         return self
 
 

@@ -82,6 +82,17 @@ hour. Nothing places real orders.
   keyed by `symbol`, `candle_ts` and `input_hash` (gzip; `zcat` reads it).
 - `outcomes/YYYY-MM-DD.jsonl`: the realized outcome of each decision once its
   horizon has closed, keyed by `symbol` and `candle_ts`.
+
+The files above are versions 1 and 2. Version 3 (Jev trades a Coinbase and a
+Binance account, each told its own costs; see docs/experiments.md on main)
+writes under `v3/`:
+
+- `v3/decisions/YYYY-MM-DD.jsonl`: one line per call, keyed by `venue`,
+  `symbol` and `candle_ts`, with the `costs` Jev was shown and the `fill` its
+  answer gets (`prompt_version: v3`, `schema: 3`).
+- `v3/state/YYYY-MM-DD.jsonl.gz`: the state text Jev was shown, per venue.
+- `v3/closes/YYYY-MM-DD.jsonl`: every V3 coin's Coinbase candle each hour, which
+  V3's returns are measured on.
 """
 
 

@@ -83,3 +83,33 @@ forward_log:                 # reading the collect workflow's data-log branch (t
   # (Earlier starts, with the old direction questions and rule-based policy:
   # 2026-10-06T18:00Z, 2026-10-06T17:00Z, 2026-10-05T17:00Z.)
   start: "2026-10-14T23:00:00Z"
+
+experiment: v2               # which version the hourly collector runs: v2 or v3 (docs/experiments.md)
+
+v3:                          # version 3, fixed before its first call (src/jevtrade/v3/settings.py)
+  start: null                # the first candle V3 asks about (UTC); set when V3 starts
+  weeks: 6                   # the verdict is computed once, 6 weeks from start
+  initial_equity: 10000      # each venue account starts with this
+  venues:
+    coinbase:                # Coinbase Advanced, US entry tier since 2026-09-16: 0.50% maker, 0.90% taker
+      fee_bps: 90
+      default_half_spread_bps: 10   # only when no quote of the coin has been seen yet (a backfilled hour)
+    binance:                 # Binance global, regular user: 0.10% maker and taker (not open to US residents)
+      fee_bps: 10
+      default_half_spread_bps: 5
+  binance_quote: USDT        # BTC/USD trades as BTCUSDT; prices from data-api.binance.vision
+  # The 74 of data.symbols that Binance also lists (checked 2026-12-09: each
+  # pair's mid within 3% of Coinbase's last price, so the same coin). Left out:
+  # POPCAT, VVV, MOODENG, XCN, ZORA, SKR, FLR, BILL.
+  symbols: [
+    BTC/USD, ETH/USD, BCH/USD, DOGE/USD, ETC/USD, LTC/USD, XRP/USD, ZEC/USD, XLM/USD,
+    BNB/USD, ADA/USD, SOL/USD, AVAX/USD, DOT/USD, SHIB/USD, ATOM/USD, NEAR/USD,
+    COMP/USD, LINK/USD, UNI/USD, ALGO/USD, HBAR/USD, BAT/USD, ZRX/USD, CRV/USD,
+    GRT/USD, AAVE/USD, XTZ/USD, AXS/USD, PEPE/USD, ZRO/USD, RENDER/USD, WIF/USD,
+    ARB/USD, OP/USD, BONK/USD, TRUMP/USD, ONDO/USD, FET/USD, ENA/USD, VIRTUAL/USD,
+    RAY/USD, IMX/USD, WLD/USD, INJ/USD, LDO/USD, QNT/USD, PENGU/USD, FLOKI/USD,
+    PYTH/USD, STRK/USD, AERO/USD, JTO/USD, MORPHO/USD, EIGEN/USD, W/USD, SNX/USD,
+    BIO/USD, PNUT/USD, ORCA/USD, SUI/USD, SKY/USD, WLFI/USD, SEI/USD, ASTER/USD,
+    XPL/USD, HYPE/USD, AVNT/USD, SYRUP/USD, MEGA/USD, SENT/USD, CHIP/USD, RE/USD,
+    MON/USD
+  ]

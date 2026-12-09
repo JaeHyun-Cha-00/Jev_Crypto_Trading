@@ -49,6 +49,7 @@ Python package `src/jevtrade/`, in the order data flows through it:
 | `decision/` | The Jev client (via OpenRouter) and the fixed prompt (`agent.py`); `python -m jevtrade.decision` asks Jev once from the terminal |
 | `collect/` | The hourly run: Jev trades the account one closed candle at a time (GitHub Actions → `data-log` branch) |
 | `forward/` | The paper account the collector steps through (`agent.py`), reading the log back and scoring Jev's choices (`log.py`), and the README's results table (`report.py`) |
+| `v3/` | Version 3 (see `docs/experiments.md`): its settings, prompt, venue quotes, venue account, hourly collector, README table and pre-registered analysis |
 | `net.py` | The plain HTTPS GET behind `prices.py` |
 | `config.py` | Typed settings loaded from `config/default.yaml` |
 
@@ -126,7 +127,8 @@ data:
 |---|---|
 | [docs/experiments.md](docs/experiments.md) | Every version that traded (V1 rules on Jev's forecasts, V2 Jev decides): prompt, period, data, results and lessons |
 | [docs/forward-log.md](docs/forward-log.md) | The hourly forward log of Jev's answers: the collect workflow, the `data-log` branch, how calls are scored |
-| [docs/jev_prompt.md](docs/jev_prompt.md) | The fixed prompt Jev trades with, and how the account executes it |
+| [docs/jev_prompt.md](docs/jev_prompt.md) | V2's prompt (`agent-1`), and how the account executes it |
+| [docs/jev_prompt_v3.md](docs/jev_prompt_v3.md) | V3's prompt (`v3`), generated from `src/jevtrade/v3/prompt.py` |
 
 ## Version 1: rule-based (archived)
 

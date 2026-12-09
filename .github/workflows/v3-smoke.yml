@@ -1,0 +1,28 @@
+name: v3-smoke
+
+# By hand only: ask the real Jev V3's questions twice (python -m jevtrade.v3.smoke),
+# to check the API takes them before V3 starts. About $0.0002; nothing is logged.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: pip install -e .
+      - name: Ask Jev V3's questions
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m jevtrade.v3.smoke

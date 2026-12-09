@@ -135,10 +135,18 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--config", help="config YAML (default: config/default.yaml)")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
-    rows = load_rows(args.log or cfg.forward_log.local_dir, cfg.forward_log.start_ms(),
-                     round_trip=2 * cfg.jev_paper.typical_side_cost())
-    changed = update(Path(args.readme), table(rows, cfg))
-    print(f"{args.readme}: {'updated' if changed else 'unchanged'} ({len(rows):,} decisions)")
+    log_dir = Path(args.log or cfg.forward_log.local_dir)
+    if cfg.experiment == "v3":   # both venue accounts (jevtrade.v3.report)
+        from ..v3 import evaluate as ev
+        from ..v3.report import table as v3_table
+
+        decisions = ev.read_jsonl(log_dir / "v3" / "decisions")
+        block, n = v3_table(decisions, ev.read_jsonl(log_dir / "v3" / "closes"), cfg), len(decisions)
+    else:
+        rows = load_rows(log_dir, cfg.forward_log.start_ms(), round_trip=2 * cfg.jev_paper.typical_side_cost())
+        block, n = table(rows, cfg), len(rows)
+    changed = update(Path(args.readme), block)
+    print(f"{args.readme}: {'updated' if changed else 'unchanged'} ({n:,} decisions)")
 
 
 if __name__ == "__main__":

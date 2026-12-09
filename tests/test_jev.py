@@ -186,3 +186,46 @@ def test_noul_is_the_yes_probability_with_derived_gate_confidence():
     assert a["noul"] == 0.32 and a["probabilities"]["true"] == 0.32
     assert a["choice"] == "false" and a["confidence"] is None
     assert a["gate_confidence"] == pytest.approx(0.36)
+
+
+SCORE_Q = QuestionSpec(id="bug_severity", type="score", instructions="How severe is the reported issue?",
+                       options={"cosmetic": "Cosmetic; no impact to functionality",
+                                "workaround": "Broken or degraded feature, but workaround exists",
+                                "blocking": "Blocking issue; no workaround exists"})
+
+
+def _score_body(score=1.48, probs=None):
+    # The response shape from docs.typesafe.ai/primitives/score.
+    return json.dumps({"model": PINNED, "answers": {"bug_severity": {
+        "type": "score", "score": score, "confidence": 0.28,
+        "legend": {"0": "Cosmetic; no impact to functionality",
+                   "1": "Broken or degraded feature, but workaround exists",
+                   "2": "Blocking issue; no workaround exists"},
+        "probabilities": probs or {"0": 0.0, "1": 0.52, "2": 0.48}}},
+        "usage": {"input_tokens": 341}})
+
+
+def test_score_levels_are_sent_as_an_ordered_list():
+    p = build_payload(PINNED, _state(), [SCORE_Q])
+    assert p["questions"]["bug_severity"]["type"] == "score"
+    assert p["questions"]["bug_severity"]["criteria"] == list(SCORE_Q.options.values())
+
+
+def test_score_answer_maps_levels_to_option_ids():
+    m, _, _ = _model(HttpResponse(200, _score_body()))
+    d = m.decide(_state(), [SCORE_Q])
+    assert not d.abstain
+    assert d.probs["bug_severity"] == {"cosmetic": 0.0, "workaround": 0.52, "blocking": 0.48}
+    a = d.extra["answers"]["bug_severity"]
+    assert a["type"] == "score" and a["score"] == 1.48 and a["confidence"] == 0.28
+
+
+def test_score_outside_the_levels_abstains():
+    m, _, _ = _model(HttpResponse(200, _score_body(score=2.5)))
+    d = m.decide(_state(), [SCORE_Q])
+    assert d.abstain and "outside 0..2" in d.abstain_reason
+
+
+def test_score_takes_at_most_ten_levels():
+    with pytest.raises(ValueError, match="at most 10"):
+        QuestionSpec(id="s", type="score", instructions="?", options={str(i): f"level {i}" for i in range(11)})

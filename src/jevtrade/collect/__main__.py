@@ -2,7 +2,9 @@
 
     python -m jevtrade.collect --out DIR [--config PATH] [--max-backfill 24] [--require-key]
 
-Asks Jev about every closed candle of the tracked symbols (`data.symbols`), within the last
+Runs the version `experiment` names in the config: v2 (jevtrade.collect.collector)
+or v3 (jevtrade.v3.collector). V2 asks Jev about every closed candle of the
+tracked symbols (`data.symbols`), within the last
 `--max-backfill` candles, that DIR has no answer for yet, then logs realized
 outcomes for decisions whose horizon has closed. Each Jev call costs money.
 `--require-key` stops before any call unless $OPENROUTER_API_KEY is set; the
@@ -41,11 +43,19 @@ def main() -> None:
         raise SystemExit(f"${key_env} is not set; add it as a repository secret")
 
     source = public_exchange(cfg.data.exchange, cfg.data.requests_trust_env)
-    res = Collector(cfg, JevModel(cfg.decision.jev), source, args.out,
-                    max_backfill=args.max_backfill, prices=coinbase_prices).run()
-    print(f"jev_calls={len(res.called)} errors={len(res.errors)} "
-          f"outcomes={len(res.outcomes)} failed_symbols={len(res.failed_symbols)} "
-          f"cost_usd={res.cost_usd:.6f}")
+    model = JevModel(cfg.decision.jev)
+    if cfg.experiment == "v3":   # two venue accounts (jevtrade.v3); V2 is no longer asked
+        from ..v3.collector import V3Collector
+
+        res = V3Collector(cfg, model, source, args.out, max_backfill=args.max_backfill).run()
+        print(f"experiment=v3 jev_calls={len(res.called)} errors={len(res.errors)} closes={res.closes} "
+              f"failed_symbols={len(res.failed_symbols)} cost_usd={res.cost_usd:.6f}")
+    else:
+        res = Collector(cfg, model, source, args.out, max_backfill=args.max_backfill,
+                        prices=coinbase_prices).run()
+        print(f"experiment=v2 jev_calls={len(res.called)} errors={len(res.errors)} "
+              f"outcomes={len(res.outcomes)} failed_symbols={len(res.failed_symbols)} "
+              f"cost_usd={res.cost_usd:.6f}")
     if res.errors and len(res.errors) == len(res.called):
         raise SystemExit("every Jev call failed; see the log above")
 

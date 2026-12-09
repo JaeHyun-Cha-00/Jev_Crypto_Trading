@@ -70,7 +70,9 @@ def build_payload(model: str, state: MarketState, questions: list[QuestionSpec])
         "model": model,
         "state": state_value,
         "questions": {
-            q.id: {"type": q.type, "instructions": q.instructions, "criteria": dict(q.options)}
+            q.id: {"type": q.type, "instructions": q.instructions,
+                   # A Score's levels are an ordered list; a Choice's or Noul's options are named.
+                   "criteria": list(q.options.values()) if q.type == "score" else dict(q.options)}
             for q in questions
         },
     }
@@ -91,7 +93,10 @@ def parse_answers(
     """Map Jev answers to {question: {option: p}}, a per-question record, and missing ids.
 
     A Noul's `noul` value is the probability that the answer is yes, so it
-    becomes {"true": p, "false": 1 - p}. Each record keeps the answer as Jev
+    becomes {"true": p, "false": 1 - p}. A Score's level probabilities come back
+    keyed by position and are mapped to the option ids; its record keeps the
+    `score`, the probability-weighted position on the levels (0 to the top
+    level, possibly between two). Each record keeps the answer as Jev
     returned it plus `gate_confidence`: Jev's `confidence` for a Choice, and
     |2p - 1| for a Noul (which has no model-reported confidence).
     """
@@ -108,6 +113,17 @@ def parse_answers(
             probs[q.id] = {"true": p, "false": 1.0 - p}
             records[q.id] = {"type": "noul", "choice": "true" if p >= 0.5 else "false",
                              "noul": p, "confidence": None, "gate_confidence": noul_confidence(p),
+                             "probabilities": probs[q.id]}
+        elif q.type == "score":
+            # Levels come back keyed by position ("0", "1", ...); map them to the option ids.
+            keys = list(q.options)
+            raw = a.get("probabilities") or {}
+            probs[q.id] = {k: float(raw.get(str(i), 0.0)) for i, k in enumerate(keys)}
+            score = float(a["score"])
+            if not 0.0 <= score <= len(keys) - 1:
+                raise ValueError(f"score {score} outside 0..{len(keys) - 1} for {q.id}")
+            conf = float(a["confidence"]) if "confidence" in a else None
+            records[q.id] = {"type": "score", "score": score, "confidence": conf,
                              "probabilities": probs[q.id]}
         else:
             raw = a.get("probabilities") or {}

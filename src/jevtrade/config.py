@@ -19,6 +19,7 @@ from .forward.settings import ForwardLogConfig, JevPaperConfig
 from .decision.base import DecisionConfig
 from .features.settings import FeatureConfig
 from .state.core import StateConfig
+from .v3.settings import V3Config
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "default.yaml"
 
@@ -64,6 +65,10 @@ class AppConfig(BaseModel):
     decision: DecisionConfig = Field(default_factory=DecisionConfig)
     forward_log: ForwardLogConfig = Field(default_factory=ForwardLogConfig)
     jev_paper: JevPaperConfig = Field(default_factory=JevPaperConfig)
+    # Which version the hourly collector runs: v2 (jev_paper, one account) or v3
+    # (two venue accounts, see `v3` and docs/experiments.md).
+    experiment: Literal["v2", "v3"] = "v2"
+    v3: V3Config = Field(default_factory=V3Config)
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:
