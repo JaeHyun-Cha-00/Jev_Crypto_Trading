@@ -34,6 +34,16 @@ Their lines were cleared from `data-log` when V1 started (commit "Reset: start
 the log fresh from the 12:00 PDT decision on 2026-10-06") and are left only in
 that branch's history; they were never scored.
 
+## Costs: what V2 assumed and what is real
+
+V2's account and prompt use a 0.60% taker fee per side plus each coin's spread
+(about 1.5% a round trip), Coinbase Advanced's US entry-tier rate when it was
+set up. On 2026-09-16, before V2 started, Coinbase raised that tier's taker fee
+to 0.90% (maker 0.50%). V2 keeps 0.60% so its account and prompt stay as they
+ran; the README table also shows its result at 0.90%. On 2026-12-09
+Robinhood's quotes were about 1.9% wide on every coin checked (≈0.95% a side,
+no commission), so a round trip on either US venue costs about 2%.
+
 ## What each version taught
 
 **V1: the forecasts were momentum.** Jev's p(up) correlated +0.62 with the
@@ -72,6 +82,90 @@ import json, glob
 v2 = [r for p in glob.glob("data-log/decisions/*.jsonl") for r in map(json.loads, open(p))
       if r.get("prompt_version") == "agent-1"]
 ```
+
+## Next: V3 (being designed)
+
+Decided so far (2026-12-09):
+
+- **Venues:** every decision is priced twice, on Coinbase Advanced (US,
+  0.90% taker, the price source) and on Binance global (about 0.10% taker) as a
+  low-cost reference. Binance is not open to US residents; its prices come from
+  the public `data-api.binance.vision` (api.binance.com answers 451 from the US).
+- **Coins:** the 74 of the current 82 that both venues list, so both accounts
+  trade the same coins from the same decisions (Binance lacks POPCAT, VVV,
+  MOODENG, XCN, ZORA, SKR, FLR and BILL).
+- **One account per venue, each told its own costs.** The prompt text is the
+  same for both and says only that trading costs money and what to weigh; the
+  numbers go in the state, as a `costs` field (taker fee, the coin's spread,
+  the round trip), the way V2 passes the account. Each hour Jev is asked once
+  per coin per account (2 × 74 calls, about $0.30 a day), so each account's
+  decisions are made knowing its own costs. Both see the same Coinbase market
+  state; only the costs and the fills (each venue's own quotes) differ. This
+  makes cost the one manipulated variable: does Jev trade less when trading
+  costs more, and is that the right call?
+- **V2 stops when V3 starts.** Until then it runs unchanged. Its timing
+  result is checked inside V3 instead (the primary metric includes timing),
+  not by a separate V2 confirmation run.
+- **Naming:** prompt versions follow the experiment from now on; V3's prompt
+  is `v3`. V2's prompt is logged as `agent-1`, which stays as written in the
+  log.
+
+- **Whether and how much are separate questions.** In V2 the buy sizes and
+  `wait` were options of one Choice and the account acted on the most likely
+  option, so the buy probability split three ways: buying (any size) beat
+  waiting in 7.3% of entry asks, but a single size beat `wait` in only 1.4%,
+  and `buy_large` never won. V3 asks buy-or-wait as its own question and the
+  size as another (and likewise for selling), in the same request.
+
+- **The questions.** For a coin the account doesn't hold: buy or wait
+  (Choice), and how much of the account's equity to buy (Score). For one it
+  holds: hold, sell or add (Choice), how much of the holding to sell (Score),
+  and how much of the equity to add (Score). Sizes are not capped: buys run
+  over levels from 1% to 100% of equity (1, 2, 5, 10, 15, 20, 30, 50, 75,
+  100) and sells from 10% to 100% of the holding; the Score's value, which can
+  fall between levels, is interpolated. Only cash limits a buy (no leverage).
+  A Score is a probability-weighted average, so a split answer (1% or 100%)
+  lands in between: each answer's confidence is logged to check how often.
+
+- **Model:** the same snapshot as V1 and V2, `typesafe/jev-1.13-20260917`
+  (TypeSafe's docs now show jev-1.14), so the model is not one of the
+  differences between versions.
+
+- **Hourly,** like V2, just after each candle closes (2 × 74 calls, about
+  $0.30 a day): if Jev trades less when costs are higher, it should be its own
+  choice, not a slower schedule's.
+
+- **Primary metric (decides the result): the edge of Jev's buy decisions** in
+  the Coinbase account. The mean 24-hour return of every coin Jev decided to
+  buy (whether or not cash allowed the fill) minus the mean 24-hour return of
+  every entry ask over the run, the expected return of buying any coin at any
+  hour. It holds both timing and coin selection, and costs cancel out of it, so
+  it measures the judgment alone. Pass: greater than 0, one-sided p < 0.05,
+  from a day-block bootstrap. On V2's data it is +1.01% (95% CI +0.19% to
+  +1.65%, 54 days).
+- **Secondary metrics (reported, not used to decide):** the same edge at 1, 3,
+  6 and 12 hours and 7 days (one curve; 7 days has few independent windows);
+  the same edge in the Binance account; timing and selection separately and the
+  within-hour IC; each account's excess return over the equal-weight hold after
+  costs, drawdown and fees; how much each account trades (does a higher cost
+  mean fewer trades?); the edge of sell and add decisions and whether larger
+  sizes did better; the Brier score of the buy probability; and whether buys
+  beat their venue's round trip.
+- **Baselines (each venue, same coins and costs):** cash; the equal-weight
+  hold; BTC hold; 100 random traders matched to Jev's buy rate, sizes and
+  holding times; a momentum rule (daily at 00:00 UTC, hold the 10 coins with the
+  highest past-24-hour return, equal weights); and a reversal rule (the same
+  with the 10 lowest). The rules' buys are scored with the primary metric too.
+
+- **Length: 6 weeks** (42 days) from V3's first candle, then the primary
+  metric is computed once. From V2's day-to-day spread, 6 weeks detect an edge
+  as large as V2's with about 78% probability and half of it with about 33%.
+  No early stop or extension on the strength of the results: if V3 keeps
+  running, later data is reported separately and does not change the verdict.
+
+Before starting: the hourly runs need to start on time (see
+docs/forward-log.md: GitHub drops many scheduled runs), and the start date is
+written here with the analysis code, before the first V3 call.
 
 ## Starting a new version
 

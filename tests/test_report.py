@@ -25,6 +25,14 @@ def test_table_compares_jev_with_the_baselines():
     # The fixture spans a few hours: no 24-hour or 7-day change yet.
     assert "| Last 24 hours | – | – | – |" in block
     assert "closed 1 trades" in block and "1970-01-01 00:00 UTC" in block
+    # The account runs at the configured 0.60% taker fee; the table also prices today's 0.90%.
+    assert "pay a 0.60% taker fee" in block and "at today's 0.90% Jev's account would be $" in block
+
+
+def test_no_counterfactual_once_the_fee_is_current():
+    c = cfg()
+    c.jev_paper.fee_bps = report.CURRENT_TAKER_BPS
+    assert "at today's" not in report.table(fixture_rows(), c, now=0)
 
 
 def test_buy_and_hold_is_fully_invested_and_never_trades():

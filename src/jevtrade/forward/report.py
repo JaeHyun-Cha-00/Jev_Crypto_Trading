@@ -20,6 +20,10 @@ from .agent import Account, by_hour, run
 from .log import load_rows
 
 START, END = "<!-- jev-stats:start -->", "<!-- jev-stats:end -->"
+# Coinbase Advanced's US entry-tier taker fee since 2026-09-16. V2 runs with
+# jev_paper.fee_bps 60 (the earlier rate) and its prompt quotes costs from it, so
+# the account keeps that; the table also shows what today's fee would have cost.
+CURRENT_TAKER_BPS = 90
 _BLOCK = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
 
 
@@ -97,6 +101,14 @@ def table(rows: list[dict], app_cfg, now: float | None = None) -> str:
               f"{len(jev.trades)} trades ({won / len(jev.trades):.0%} at a profit) and paid ${fees:,.0f} in "
               "taker fees, with spreads on top." if jev.trades else
               f"Jev holds {len(jev.holdings)} coins and ${jev.cash:,.0f} in cash; no trade has closed yet.")
+    if paper.fee_bps != CURRENT_TAKER_BPS:
+        now_fee = paper.model_copy(update={"fee_bps": CURRENT_TAKER_BPS})
+        jev_now = run(rows, now_fee, tf_ms)
+        ew_now = buy_and_hold(hours, {r["symbol"] for r in first}, now_fee, tf_ms)
+        detail += (f" These fills pay a {paper.fee_bps / 100:.2f}% taker fee, Coinbase Advanced's rate before "
+                   f"2026-09-16; at today's {CURRENT_TAKER_BPS / 100:.2f}% Jev's account would be "
+                   f"${jev_now.equity():,.0f} ({_pct(change(jev_now, None, initial))}) and the equal-weight "
+                   f"hold {_pct(change(ew_now, None, initial))}.")
     note = (f"Simulated with fake money from ${initial:,.0f} each, through the hour ending {last}; "
             f"updated daily (last run {stamp}).")
     return "\n".join([START, *lines, "", detail, "", f"<sub>{note}</sub>", END])
