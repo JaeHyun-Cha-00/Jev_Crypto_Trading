@@ -20,15 +20,15 @@ Version 2's results are in docs/experiments.md.
 <!-- jev-stats:start -->
 | | Jev · Coinbase | Jev · Binance | Equal-weight hold (74 coins) | BTC hold |
 | :- | -: | -: | -: | -: |
-| Balance | $10,226 | $10,249 | $10,061 | $9,904 |
-| Last 24 hours | +0.7% | −1.3% | +0.0% | −3.0% |
+| Balance | $10,230 | $9,726 | $9,605 | $9,403 |
+| Last 24 hours | +0.1% | −4.1% | −4.2% | −4.5% |
 | Last 7 days | – | – | – | – |
-| Since start | +2.3% | +2.5% | +0.6% | −1.0% |
-| Worst drawdown | −0.4% | −4.8% | −3.1% | −6.5% |
+| Since start | +2.3% | −2.7% | −4.0% | −6.0% |
+| Worst drawdown | −0.6% | −8.8% | −6.5% | −10.3% |
 
-Coinbase: 1 coins held, $9,749 cash, 1 buys and adds, 2 sells, $75 in fees. Binance: 9 coins held, $-0 cash, 9 buys and adds, 6 sells, $22 in fees.
+Coinbase: 1 coins held, $9,749 cash, 1 buys and adds, 2 sells, $75 in fees. Binance: 11 coins held, $-0 cash, 11 buys and adds, 10 sells, $26 in fees.
 
-<sub>V3 (docs/experiments.md): simulated with fake money from $10,000 per account since 2026-12-09 09:00 UTC, through the hour ending 2026-12-10 14:00 UTC. The holds pay Coinbase's costs. Monitoring only: the verdict is computed once, after 2027-01-21 09:00 UTC. Updated daily (last run 2026-12-10 14:32 UTC).</sub>
+<sub>V3 (docs/experiments.md): simulated with fake money from $10,000 per account since 2026-12-09 09:00 UTC, through the hour ending 2026-12-11 15:00 UTC. The holds pay Coinbase's costs. Monitoring only: the verdict is computed once, after 2027-01-21 09:00 UTC. Updated daily (last run 2026-12-11 15:13 UTC).</sub>
 <!-- jev-stats:end -->
 
 ## Design principle
