@@ -28,7 +28,7 @@ Version 2's results are in docs/experiments.md.
 
 Coinbase: 4 coins held, $7,199 cash, 4 buys and adds, 9 sells, $167 in fees. Binance: 34 coins held, $-0 cash, 34 buys and adds, 135 sells, $41 in fees.
 
-<sub>V3 (docs/experiments.md): simulated with fake money from $10,000 per account since 2026-12-09 09:00 UTC, through the hour ending 2026-12-15 21:00 UTC. The holds pay Coinbase's costs. Monitoring only: the verdict is computed once, after 2027-01-21 09:00 UTC. Updated daily (last run 2026-12-20 05:07 UTC).</sub>
+<sub>V3 (docs/experiments.md): simulated with fake money from $10,000 per account since 2026-12-09 09:00 UTC, through the hour ending 2026-12-15 21:00 UTC. The holds pay Coinbase's costs. Monitoring only: the verdict is computed once, after 2027-01-21 09:00 UTC. Updated daily (last run 2026-12-21 05:45 UTC).</sub>
 <!-- jev-stats:end -->
 
 ## Design principle
